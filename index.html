@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mystery Box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0f1a2b; --night2:#1f3552; --wood1:#8a8944; --wood2:#6c6b33; --wood-line:#4a491f;
+  --brass:#e0b04a; --paper:#f3ecd6; --go:#5fd49a; --no:#ef6a50;
+  --body:"Atkinson Hyperlegible","Trebuchet MS",Verdana,sans-serif;
+  --stencil:"Stardos Stencil","Impact","Arial Black",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0; color:var(--paper); font-family:var(--body);
+  background:radial-gradient(ellipse at 50% 40%, var(--night2) 0, var(--night) 62%)}
+.stage{min-height:100svh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:20px; padding:24px 16px 32px; text-align:center}
+
+/* box */
+.crate{position:relative; width:300px; height:190px; margin-top:150px}
+.crate>*{position:absolute}
+.wood{
+  background:repeating-linear-gradient(0deg, transparent 0 42px, rgba(0,0,0,.28) 42px 45px),
+             linear-gradient(var(--wood1), var(--wood2));
+  border:4px solid var(--wood-line); border-radius:6px;
+}
+.body{inset:0; z-index:3; display:grid; place-items:center; overflow:hidden}
+.body::before,.body::after{content:""; position:absolute; top:0; bottom:0; width:22px; background:#3a3a18;
+  box-shadow:inset 0 0 0 2px rgba(224,176,74,.55)}
+.body::before{left:26px} .body::after{right:26px}
+.mark{font-family:var(--stencil); color:var(--paper); font-size:112px; line-height:1;
+  text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.mark.word{font-size:38px; letter-spacing:.04em; padding:0 40px}
+.lid{left:-8px; top:-48px; width:316px; height:52px; z-index:1; transform-origin:50% 100%;
+  transition:transform 1s cubic-bezier(.3,1.5,.5,1)}
+.open .lid{transform:perspective(700px) rotateX(-112deg)}
+.beam{left:24px; width:252px; top:-200px; height:210px; z-index:0; opacity:0;
+  background:linear-gradient(to top, rgba(255,226,140,.65), rgba(255,226,140,0));
+  clip-path:polygon(12% 100%, 88% 100%, 100% 0, 0 0); transition:opacity .6s .15s}
+.open .beam{opacity:1}
+.items{left:0; right:0; top:34px; z-index:2; display:flex; justify-content:center; gap:4px; font-size:76px; line-height:1}
+.items .it{display:inline-block; transform:translateY(0) scale(.6); opacity:0}
+.open .items .it{animation:rise .9s cubic-bezier(.2,1.4,.4,1) forwards; animation-delay:calc(.45s + var(--i)*.14s)}
+@keyframes rise{to{transform:translateY(-175px) rotate(var(--r,0deg)) scale(1); opacity:1}}
+.shake{animation:shake .5s}
+.rattle .body{animation:rattle .35s}
+@keyframes shake{0%,100%{transform:translateX(0)} 15%{transform:translateX(-12px) rotate(-1.5deg)}
+  35%{transform:translateX(10px) rotate(1.2deg)} 55%{transform:translateX(-8px)} 75%{transform:translateX(5px)}}
+@keyframes rattle{0%,100%{transform:translateY(0)} 30%{transform:translateY(-4px)} 60%{transform:translateY(2px)}}
+.shadow{left:20px; right:20px; bottom:-14px; height:16px; z-index:0;
+  background:radial-gradient(ellipse, rgba(0,0,0,.5), transparent 70%)}
+
+/* clues */
+.clues{list-style:none; margin:6px 0 0; padding:0; width:min(92vw,400px); display:flex; flex-direction:column; gap:8px}
+.clues li{background:var(--paper); color:var(--night); font-size:1.2rem; line-height:1.35; padding:10px 16px;
+  border-left:6px solid var(--brass); border-radius:6px; text-align:left;
+  animation:note .4s ease-out both}
+@keyframes note{from{opacity:0; transform:translateY(-8px)}}
+
+/* controls */
+.guess{display:flex; flex-wrap:wrap; justify-content:center; gap:10px; width:min(92vw,400px)}
+input{flex:1 1 180px; min-width:0; min-height:54px; padding:8px 16px; font:inherit; font-size:1.3rem;
+  color:var(--night); background:#fff; border:3px solid var(--brass); border-radius:10px}
+input:disabled{opacity:.6}
+button{font:inherit; cursor:pointer; font-weight:700; border-radius:10px; min-height:54px; padding:8px 22px;
+  font-size:1.15rem; transition:transform .15s}
+button:hover:not(:disabled){transform:translateY(-2px)}
+button:disabled{opacity:.4; cursor:default}
+.go{color:var(--night); background:var(--brass); border:0}
+.more{color:var(--paper); background:transparent; border:3px solid var(--brass)}
+.msg{min-height:3em; max-width:36ch; font-size:1.1rem; line-height:1.45; margin:0}
+.msg.bad{color:var(--no)} .msg.good{color:var(--go)}
+[hidden]{display:none!important}
+input:focus-visible,button:focus-visible{outline:3px solid #fff; outline-offset:3px}
+.spark{position:fixed; width:10px; height:10px; border-radius:2px; pointer-events:none; z-index:9}
+@media (max-width:380px){.crate{transform:scale(.88)} .items{font-size:64px}}
+@media (prefers-reduced-motion:reduce){
+  .lid,.beam{transition:none}
+  .open .items .it{animation:none; transform:translateY(-150px); opacity:1}
+  .shake,.rattle .body,.clues li{animation:none}
+}
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="crate" id="crate" role="img" aria-label="A closed mystery box">
+    <div class="beam"></div>
+    <div class="lid wood"></div>
+    <div class="items" id="items" aria-hidden="true"></div>
+    <div class="body wood"><span class="mark" id="mark">?</span></div>
+    <div class="shadow"></div>
+  </div>
+
+  <ul class="clues" id="clues" aria-label="Clues"></ul>
+
+  <div class="guess" id="guess">
+    <input id="in" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+           placeholder="What is in the box?" aria-label="Your guess">
+    <button class="go" id="go">Guess</button>
+    <button class="more" id="more">Another clue</button>
+  </div>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <button class="go" id="next" hidden>Next box</button>
+</main>
+
+<script>
+const ITEMS = [
+ {a:["apple","apples"], e:["🍎","🍎","🍎"], w:"apples",
+  c:["You can eat it.","It is red or green.","It is countable.","There are three in the box."],
+  n:"Apples are countable: there are three apples in the box."},
+ {a:["water"], e:["💧"], w:"water",
+  c:["You can drink it.","It is wet.","It is uncountable.","There is a little in the box."],
+  n:"Water is uncountable: there is a little water in the box."},
+ {a:["boot","boots"], e:["🥾","🥾"], w:"boots",
+  c:["You wear them on your feet.","Soldiers wear them.","They are countable.","There are two in the box."],
+  n:"Boots are countable: there are two boots in the box."},
+ {a:["rice"], e:["🍚"], w:"rice",
+  c:["You can eat it.","It is small and white.","It is uncountable.","There is some in the box."],
+  n:"Rice is uncountable: there is some rice in the box."},
+ {a:["flashlight","torch"], e:["🔦"], w:"flashlight",
+  c:["It gives light.","You use it at night.","It is countable.","There is one in the box."],
+  n:"A flashlight is countable: there is a flashlight in the box."},
+ {a:["milk"], e:["🥛"], w:"milk",
+  c:["You can drink it.","It is white.","It is uncountable.","There is a little in the box."],
+  n:"Milk is uncountable: there is a little milk in the box."},
+ {a:["book","books"], e:["📚","📘","📕"], w:"books",
+  c:["You can read them.","They have pages.","They are countable.","There are many in the box."],
+  n:"Books are countable: there are many books in the box."},
+ {a:["egg","eggs"], e:["🥚"], w:"egg",
+  c:["You can eat it for breakfast.","It comes from a chicken.","It is countable.","There is one in the box."],
+  n:"An egg is countable: there is an egg in the box."},
+ {a:["money"], e:["💰"], w:"money",
+  c:["You use it to buy things.","It is in your wallet.","It is uncountable.","There is a lot in the box."],
+  n:"Money is uncountable: there is a lot of money in the box."},
+ {a:["chair","chairs"], e:["🪑"], w:"chair",
+  c:["You sit on it.","It has four legs.","It is countable.","There is one in the box."],
+  n:"A chair is countable: there is a chair in the box."}
+];
+
+const $ = id => document.getElementById(id);
+const crate=$("crate"), clues=$("clues"), inp=$("in"), msg=$("msg"), items=$("items"), mark=$("mark");
+const goB=$("go"), moreB=$("more"), next=$("next"), guessRow=$("guess");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let order=[], pos=0, shown=0, wrong=0, locked=false, actx=null;
+
+const shuffle = a => { a=a.slice(); for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1)); [a[k],a[j]]=[a[j],a[k]];} return a; };
+const norm = s => s.toLowerCase().replace(/[^a-z\s]/g,"").replace(/^(a|an|the|some)\s+/,"").trim();
+
+function tone(freqs, dur, type="sine", vol=.12){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,k)=>{
+      const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+k*dur;
+      o.type=type; o.frequency.value=f; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur*1.6);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur*1.7);
+    });
+  }catch(e){}
+}
+function pulse(cls){ crate.classList.remove(cls); void crate.offsetWidth; crate.classList.add(cls); }
+
+function load(){
+  const it=ITEMS[order[pos]];
+  shown=0; wrong=0; locked=false;
+  crate.classList.remove("open","shake","rattle");
+  crate.setAttribute("aria-label","A closed mystery box");
+  items.innerHTML=""; clues.innerHTML=""; mark.textContent="?"; mark.classList.remove("word");
+  inp.value=""; inp.disabled=false; goB.disabled=false; moreB.disabled=false;
+  guessRow.hidden=false; next.hidden=true;
+  msg.className="msg"; msg.textContent="Read the clues. What is in the box?";
+  addClue(); inp.focus({preventScroll:true});
+}
+
+function addClue(){
+  const it=ITEMS[order[pos]];
+  if(shown>=it.c.length) return false;
+  const li=document.createElement("li"); li.textContent=it.c[shown++]; clues.appendChild(li);
+  pulse("rattle"); tone([440],.08,"triangle",.07);
+  if(shown>=it.c.length) moreB.disabled=true;
+  return true;
+}
+
+function check(){
+  if(locked) return;
+  const g=norm(inp.value); if(!g) return;
+  const it=ITEMS[order[pos]];
+  if(it.a.includes(g)) return win(it);
+  wrong++; pulse("shake"); tone([180,140],.12,"sawtooth",.07);
+  msg.className="msg bad";
+  if(shown<it.c.length){
+    addClue();
+    msg.textContent="Not this one. Here is another clue.";
+  }else if(wrong>=2){
+    msg.textContent="Not this one. It starts with “"+it.a[0][0]+"”.";
+  }else{
+    msg.textContent="Not this one. Read the clues again.";
+  }
+  inp.select();
+}
+
+function win(it){
+  locked=true; inp.disabled=true; goB.disabled=true; moreB.disabled=true;
+  tone([523,659,784,1047],.11,"triangle",.14);
+  msg.className="msg good"; msg.textContent="Yes! You guessed it!";
+  setTimeout(()=>{
+    items.innerHTML = it.e.map((e,k)=>`<span class="it" style="--i:${k};--r:${(k-(it.e.length-1)/2)*12}deg">${e}</span>`).join("");
+    crate.classList.add("open");
+    crate.setAttribute("aria-label","The box is open. Inside: "+it.w);
+    mark.classList.add("word"); mark.textContent=it.w;
+    if(!reduce) sparks();
+  }, reduce?0:350);
+  setTimeout(()=>{
+    msg.className="msg"; msg.textContent=it.n;
+    guessRow.hidden=true;
+    next.textContent = pos===order.length-1 ? "Play again" : "Next box";
+    next.hidden=false; next.focus({preventScroll:true});
+  }, reduce?200:1800);
+}
+
+function sparks(){
+  const r=crate.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top;
+  const cols=["#e0b04a","#5fd49a","#f3ecd6","#ef6a50","#7fb7ff"];
+  for(let k=0;k<26;k++){
+    const s=document.createElement("i"); s.className="spark";
+    s.style.left=cx+"px"; s.style.top=cy+"px"; s.style.background=cols[k%cols.length];
+    document.body.appendChild(s);
+    const a=-Math.PI/2+(Math.random()-.5)*2.2, d=110+Math.random()*190;
+    s.animate([{transform:"translate(0,0) rotate(0)",opacity:1},
+      {transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+120}px) rotate(${Math.random()*540}deg)`,opacity:0}],
+      {duration:1100+Math.random()*700,delay:500,easing:"cubic-bezier(.2,.7,.4,1)",fill:"both"}).onfinish=()=>s.remove();
+  }
+}
+
+goB.addEventListener("click",check);
+inp.addEventListener("keydown",e=>{ if(e.key==="Enter") check(); });
+moreB.addEventListener("click",()=>{ if(!locked){ addClue(); inp.focus({preventScroll:true}); }});
+next.addEventListener("click",()=>{
+  pos++; if(pos>=order.length){ order=shuffle(ITEMS.map((_,k)=>k)); pos=0; }
+  load();
+});
+order=shuffle(ITEMS.map((_,k)=>k)); load();
+</script>
+</body>
+</html>
